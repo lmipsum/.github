@@ -1,0 +1,50 @@
+# The shared scan plus BitTorrent tracker passkey shapes (from qbit_manage's
+# scripts/pre-commit/check_no_tracker_secrets.py, MIT, Copyright (c) StuffAnthings),
+# for repositories that handle tracker URLs. The extend path is relative to the
+# directory gitleaks runs in; the workflow checks this repository out there.
+
+title = "lmipsum shared secret scan with tracker passkeys"
+
+[extend]
+path = ".lmipsum-secrets-scan/secrets-scan/gitleaks.toml"
+
+[[rules]]
+id = "tracker-passkey-hex32"
+description = "32-hex tracker passkey"
+regex = '''(?:^|[^0-9a-f])([0-9a-f]{32})(?:[^0-9a-f]|$)'''
+secretGroup = 1
+
+[[rules]]
+id = "tracker-passkey-hex128"
+description = "128-hex tracker passkey"
+regex = '''(?:^|[^0-9a-f])([0-9a-f]{128})(?:[^0-9a-f]|$)'''
+secretGroup = 1
+
+[[rules]]
+id = "tracker-passkey-base32"
+description = "32-character base32 tracker passkey"
+regex = '''(?:^|[^a-z0-9])([a-z2-7]{32})(?:[^a-z2-7]|$)'''
+secretGroup = 1
+
+[[rules]]
+id = "tracker-passkey-parameter"
+description = "passkey= URL parameter"
+regex = '''(?i)passkey=([A-Za-z0-9]+)'''
+secretGroup = 1
+keywords = ["passkey="]
+
+[[rules]]
+id = "tracker-announce-token"
+description = "Token in an announce path"
+regex = '''/announce/([A-Za-z0-9]{8,})'''
+secretGroup = 1
+keywords = ["/announce/"]
+
+[[allowlists]]
+description = "Known non-secret hex: TRaSH custom-format ids in recyclarr configs, synthetic test values, MD5 of '0'"
+regexTarget = "line"
+regexes = [
+  '''^\s*(?:#\s*)?-\s*[0-9a-f]{32}\s+#''',
+  '''0123456789abcdef0123456789abcdef''',
+  '''cfcd208495d565ef66e7dff9f98764da''',
+]

@@ -1,0 +1,73 @@
+# Shared secret scan for every lmipsum repository: gitleaks' default rules plus
+# the credential shapes they do not know. Used by .github/workflows/secrets-scan.yml.
+# A repository allows a false positive with a `gitleaks:allow` comment on the
+# line or a fingerprint in its own .gitleaksignore.
+
+title = "lmipsum shared secret scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "google-oauth-client-secret"
+description = "Google OAuth client secret"
+regex = '''GOCSPX-[A-Za-z0-9_-]{20,}'''
+keywords = ["gocspx-"]
+
+[[rules]]
+id = "google-oauth-access-token"
+description = "Google OAuth access token"
+regex = '''\bya29\.[0-9A-Za-z_-]{20,}'''
+keywords = ["ya29."]
+
+[[rules]]
+id = "google-oauth-refresh-token"
+description = "Google OAuth refresh token"
+regex = '''\b1//0[0-9A-Za-z_-]{30,}'''
+keywords = ["1//0"]
+
+[[rules]]
+id = "google-oauth-client-id"
+description = "Google OAuth client id"
+regex = '''\b[0-9]{6,}-[0-9a-z]{32}\.apps\.googleusercontent\.com'''
+keywords = ["apps.googleusercontent.com"]
+
+[[rules]]
+id = "ntfy-topic-url"
+description = "ntfy.sh topic URL (the topic name is the secret)"
+regex = '''ntfy\.sh/[A-Za-z0-9_-]{6,}'''
+keywords = ["ntfy.sh/"]
+
+[[rules]]
+id = "gist-url"
+description = "Gist address"
+regex = '''gist\.github(?:usercontent)?\.com/[^/\s]+/[0-9a-f]{20,}'''
+keywords = ["gist.github"]
+
+[[rules]]
+id = "healthchecks-ping-url"
+description = "healthchecks.io ping URL"
+regex = '''hc-ping\.com/[0-9a-f-]{20,}'''
+keywords = ["hc-ping.com/"]
+
+[[rules]]
+id = "mediakind-access-token"
+description = "MediaKind STS access token"
+regex = '''AuthToken1[A-Za-z0-9_-]{40,}'''
+keywords = ["authtoken1"]
+
+[[rules]]
+id = "token-parameter"
+description = "Token carried in a URL parameter or header"
+regex = '''(?:access_token|refresh_token|bff_token|AuthorizationToken)[=:]\s*["']?([A-Za-z0-9_.-]{40,})'''
+secretGroup = 1
+keywords = ["access_token", "refresh_token", "bff_token", "authorizationtoken"]
+
+[[allowlists]]
+description = "Placeholders in documentation and tests"
+regexTarget = "line"
+regexes = ['''replace-me''', '''<[a-z-]+>''']
+
+[[allowlists]]
+description = "Binary and generated files"
+paths = ['''\.(?:png|jpe?g|ico|gif|ttf|pkg|zip)$''', '''(?:^|/)package-lock\.json$''']
