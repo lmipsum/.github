@@ -1,0 +1,57 @@
+name: release-please
+
+# Shared release flow, called from each repository on a push to its default branch:
+#   jobs:
+#     release-please:
+#       uses: lmipsum/.github/.github/workflows/release-please.yml@main
+#       with:
+#         client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+#       secrets:
+#         private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+# release-please keeps a release pull request open with the next SemVer version
+# from the commit types (the repository's release-please-config.json and
+# .release-please-manifest.json); merging it tags vX.Y.Z and publishes the release.
+# It runs as the release app: a pull request or a tag made with the workflow's own
+# token starts no CI and no tag workflow.
+on:
+  workflow_call:
+    inputs:
+      client-id:
+        description: The release app's client ID
+        type: string
+        required: true
+    secrets:
+      private-key:
+        description: The release app's private key
+        required: true
+    outputs:
+      release_created:
+        description: "'true' when this run published a release"
+        value: ${{ jobs.release-please.outputs.release_created }}
+      tag_name:
+        description: The published release's tag
+        value: ${{ jobs.release-please.outputs.tag_name }}
+      version:
+        description: The published release's version, without the v
+        value: ${{ jobs.release-please.outputs.version }}
+
+permissions: {}
+
+jobs:
+  release-please:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ inputs.client-id }}
+          private-key: ${{ secrets.private-key }}
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ steps.token.outputs.token }}
