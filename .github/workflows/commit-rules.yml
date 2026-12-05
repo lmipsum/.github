@@ -8,7 +8,8 @@ name: commit-rules
 # commit) or, into the default branch, its commits go through the commit-rules
 # hook (commit-rules/) at the version the calling repository's
 # .pre-commit-config.yaml pins: the check its clones run as their commit-msg
-# hook. Git's and GitHub's merge messages pass.
+# hook. Git's and GitHub's merge messages pass. The owner's own pushes and pull
+# requests are also checked for the noreply identity and AI traces (owner).
 on:
   workflow_call:
 
@@ -70,6 +71,59 @@ jobs:
           for sha in $(git rev-list --reverse "$range"); do
             if [ "$(git log -1 --format=%an "$sha")" != "$dependabot" ]; then
               check "commit ${sha:0:7}" "$(git log -1 --format=%B "$sha")"
+            fi
+          done
+          exit "$failed"
+
+  owner:
+    # Only what the repository's owner pushes or opens; a skipped run counts as passed.
+    if: >-
+      (github.event_name == 'push' && github.actor == github.repository_owner) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.user.login == github.repository_owner)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # the commits of the push or the pull request
+          persist-credentials: false
+      - name: Check the identity and the AI traces
+        env:
+          # From the event, as data: never put into the script itself.
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          NOREPLY: ${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com
+        run: |
+          failed=0
+          trace='^co-authored-by:|^claude-session:|generated with \[?claude code|noreply@anthropic\.com'
+          if [ "$EVENT" = pull_request ]; then
+            range="$BASE..$HEAD"
+            if printf '%s\n\n%s\n' "$TITLE" "$BODY" | grep -Eiq "$trace"; then
+              echo "::error::the pull request's title or description has an AI trace"
+              failed=1
+            fi
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE..$AFTER"
+          else # a new branch or a rewritten history: the pushed commit alone
+            range="$AFTER^!"
+          fi
+          for sha in $(git rev-list --reverse "$range"); do
+            # GitHub makes merge and squash commits under the pull request's author: not checked here.
+            [ "$(git log -1 --format=%ce "$sha")" = noreply@github.com ] && continue
+            for email in $(git log -1 --format='%ae%n%ce' "$sha" | sort -u); do
+              if [ "$email" != "$NOREPLY" ]; then
+                echo "::error::commit ${sha:0:7} is not under the noreply identity: $email"
+                failed=1
+              fi
+            done
+            if git log -1 --format=%B "$sha" | grep -Eiq "$trace"; then
+              echo "::error::commit ${sha:0:7} has an AI trace"
+              failed=1
             fi
           done
           exit "$failed"
