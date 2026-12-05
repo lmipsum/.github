@@ -51,12 +51,13 @@ jobs:
               failed=1
             fi
           }
-          # Dependabot cannot reference an issue: its pull requests and commits are left
-          # out, by author, as a squash merge drops the sign-off that would tell them.
-          dependabot="dependabot[bot]"
+          # Bots (Dependabot, the release app) cannot reference an issue: their pull
+          # requests and commits are left out by author, as a squash merge drops the
+          # sign-off that would tell them.
+          is_bot() { case "$1" in *"[bot]") return 0 ;; esac; return 1; }
           if [ "$EVENT" = pull_request ] && [ "$BASE_REF" != "$DEFAULT_BRANCH" ]; then
             # Into a working branch a squash merge makes the title and description the commit.
-            if [ "$AUTHOR" != "$dependabot" ]; then
+            if ! is_bot "$AUTHOR"; then
               check "the pull request's title and description" "$(printf '%s\n\n%s' "$TITLE" "$BODY")"
             fi
             exit "$failed"
@@ -69,7 +70,7 @@ jobs:
             range="$AFTER^!"
           fi
           for sha in $(git rev-list --reverse "$range"); do
-            if [ "$(git log -1 --format=%an "$sha")" != "$dependabot" ]; then
+            if ! is_bot "$(git log -1 --format=%an "$sha")"; then
               check "commit ${sha:0:7}" "$(git log -1 --format=%B "$sha")"
             fi
           done
@@ -115,6 +116,8 @@ jobs:
           for sha in $(git rev-list --reverse "$range"); do
             # GitHub makes merge and squash commits under the pull request's author: not checked here.
             [ "$(git log -1 --format=%ce "$sha")" = noreply@github.com ] && continue
+            # A bot's commit merged by the owner (the release app's release commit) is not the owner's.
+            case "$(git log -1 --format=%an "$sha")" in *"[bot]") continue ;; esac
             for email in $(git log -1 --format='%ae%n%ce' "$sha" | sort -u); do
               if [ "$email" != "$NOREPLY" ]; then
                 echo "::error::commit ${sha:0:7} is not under the noreply identity: $email"
