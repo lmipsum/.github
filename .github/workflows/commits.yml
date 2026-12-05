@@ -1,0 +1,17 @@
+name: commits
+
+# This repository's own commits against the rules it shares, at the version
+# .pre-commit-config.yaml pins.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  commit-rules:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/commit-rules.yml
