@@ -1,0 +1,7 @@
+- id: commit-rules
+  name: commit message follows the lmipsum commit rules
+  description: Conventional Commits without a scope, with an issue reference (commit-rules/commitlint.config.mjs).
+  entry: lmipsum-commit-rules
+  language: node
+  stages: [commit-msg]
+  language_version: 22.12.0 # commitlint needs >= 22.12; pre-commit sets this node up

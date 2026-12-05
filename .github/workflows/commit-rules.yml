@@ -1,0 +1,71 @@
+name: commit-rules
+
+# Shared commit rules, called from each repository on push and pull_request:
+#   jobs:
+#     commit-rules:
+#       uses: lmipsum/.github/.github/workflows/commit-rules.yml@main
+# A push's new commits, a pull request's title and description (its squash
+# commit) or, into the default branch, its commits go through the commit-rules
+# hook (commit-rules/) at the version the calling repository's
+# .pre-commit-config.yaml pins: the check its clones run as their commit-msg
+# hook. Git's and GitHub's merge messages pass.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  messages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0 # the commits of the push or the pull request
+          persist-credentials: false
+      - name: Install pre-commit
+        run: pip install --quiet pre-commit==4.7.0
+      - name: Check the messages
+        env:
+          # From the event, as data: never put into the script itself.
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_REF: ${{ github.base_ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          failed=0
+          check() { # $1: what is checked, $2: its message
+            printf '%s\n' "$2" > "$RUNNER_TEMP/message"
+            if ! pre-commit run commit-rules --hook-stage commit-msg \
+                --commit-msg-filename "$RUNNER_TEMP/message" > "$RUNNER_TEMP/out" 2>&1; then
+              cat "$RUNNER_TEMP/out"
+              echo "::error::$1 fails the commit rules: $(head -n 1 "$RUNNER_TEMP/message")"
+              failed=1
+            fi
+          }
+          if [ "$EVENT" = pull_request ] && [ "$BASE_REF" != "$DEFAULT_BRANCH" ]; then
+            # Into a working branch a squash merge makes the title and description the
+            # commit. Dependabot's are left out, like its commits (commit-rules/commitlint.config.mjs).
+            if [ "$AUTHOR" != "dependabot[bot]" ]; then
+              check "the pull request's title and description" "$(printf '%s\n\n%s' "$TITLE" "$BODY")"
+            fi
+            exit "$failed"
+          fi
+          if [ "$EVENT" = pull_request ]; then
+            range="$BASE..$HEAD" # into the default branch a merge commit keeps the commits
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE..$AFTER"
+          else # a new branch or a rewritten history: the pushed commit alone
+            range="$AFTER^!"
+          fi
+          for sha in $(git rev-list --reverse "$range"); do
+            check "commit ${sha:0:7}" "$(git log -1 --format=%B "$sha")"
+          done
+          exit "$failed"

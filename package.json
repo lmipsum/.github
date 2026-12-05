@@ -1,0 +1,23 @@
+{
+  "name": "lmipsum-commit-rules",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The lmipsum commit rules as a pre-commit hook",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "lmipsum-commit-rules": "commit-rules/check.mjs"
+  },
+  "files": [
+    "commit-rules/"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@commitlint/config-conventional": "21.2.4",
+    "@commitlint/format": "21.2.3",
+    "@commitlint/lint": "21.2.4",
+    "@commitlint/load": "21.2.4"
+  }
+}
