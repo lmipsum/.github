@@ -1,0 +1,15 @@
+name: labels
+
+# This repository's labels through the label sync it shares.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  label-sync:
+    permissions:
+      issues: write
+    uses: ./.github/workflows/label-sync.yml

@@ -1,0 +1,39 @@
+name: label-sync
+
+# Shared label sync, called from each repository:
+#   jobs:
+#     label-sync:
+#       permissions:
+#         issues: write
+#       uses: lmipsum/.github/.github/workflows/label-sync.yml@main
+# Creates or updates the calling repository's labels as labels.yml lists them;
+# its other labels stay.
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Check out the shared labels
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: lmipsum/.github
+          sparse-checkout: labels.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Create or update the labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # yq is preinstalled on GitHub's Ubuntu runners.
+          yq -r '.[] | [.name, .color, .description] | @tsv' labels.yml |
+            while IFS=$'\t' read -r name color description; do
+              gh label create "$name" --color "$color" --description "$description" --force -R "$REPO"
+            done
