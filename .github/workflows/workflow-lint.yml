@@ -1,0 +1,56 @@
+name: workflow-lint
+
+# Shared workflow lint, called from each repository:
+#   jobs:
+#     workflow-lint:
+#       permissions:
+#         contents: read
+#       uses: lmipsum/.github/.github/workflows/workflow-lint.yml@main
+# actionlint (shellcheck on the run: blocks included) and zizmor's security audits
+# (low severity and above, workflow-lint/zizmor.yml) over the repository's workflows
+# and dependabot.yml.
+# Findings are printed and fail the job: no code scanning upload, which private
+# repositories do not have on this plan.
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Check out the pinned images and zizmor's configuration
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: lmipsum/.github
+          path: .lmipsum-workflow-lint
+          sparse-checkout: workflow-lint
+          persist-credentials: false
+      - name: Read them
+        run: |
+          shared=.lmipsum-workflow-lint/workflow-lint
+          {
+            echo "ACTIONLINT=$(sed -n 's/^FROM \(.*\) AS actionlint$/\1/p' "$shared/Dockerfile")"
+            echo "ZIZMOR=$(sed -n 's/^FROM \(.*\) AS zizmor$/\1/p' "$shared/Dockerfile")"
+          } >> "$GITHUB_ENV"
+          cp "$shared/zizmor.yml" "$RUNNER_TEMP/zizmor.yml"
+          # Out of the way: the linters see only the calling repository.
+          rm -rf .lmipsum-workflow-lint
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo "$ACTIONLINT" -color
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        env:
+          # Its online audits (known-vulnerable and impostor actions) read GitHub's API.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          docker run --rm -e GH_TOKEN -v "$PWD:/repo" -w /repo \
+            -v "$RUNNER_TEMP/zizmor.yml:/zizmor.yml:ro" "$ZIZMOR" \
+            --config /zizmor.yml --min-severity low --format github .

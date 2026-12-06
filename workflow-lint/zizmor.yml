@@ -1,0 +1,5 @@
+# zizmor's configuration for the shared workflow lint (.github/workflows/workflow-lint.yml).
+rules:
+  self-repository:
+    # Its fix, the `$/` syntax for local reusable workflows, fails actionlint 1.7.12.
+    disable: true

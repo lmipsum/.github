@@ -1,13 +1,16 @@
 version: 2
 
 # Keeps every pinned tool current: the actions of the shared workflows, the
-# commit rules' npm packages, the gitleaks image (secrets-scan/Dockerfile) and
-# the pre-commit hooks. One grouped pull request per ecosystem and week.
+# commit rules' npm packages, the gitleaks, actionlint and zizmor images (the
+# Dockerfiles in secrets-scan/ and workflow-lint/) and the pre-commit hooks. One grouped pull request per ecosystem and week; a new
+# version waits a week first (security updates do not).
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "build"
     groups:
@@ -18,6 +21,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "build"
     groups:
@@ -25,16 +30,23 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: "docker"
-    directory: "/secrets-scan"
+    directories: ["/secrets-scan", "/workflow-lint"]
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "build"
+    groups:
+      docker:
+        patterns: ["*"]
 
   - package-ecosystem: "pre-commit"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "build"
     groups:

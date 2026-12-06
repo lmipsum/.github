@@ -1,0 +1,15 @@
+name: workflows
+
+# This repository's workflows through the workflow lint it shares.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  workflow-lint:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/workflow-lint.yml
