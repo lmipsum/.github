@@ -5,7 +5,7 @@ name: commit-rules
 #     commit-rules:
 #       uses: lmipsum/.github/.github/workflows/commit-rules.yml@main
 # A push's new commits, a pull request's title and description (its squash
-# commit) or, into the default branch from a branch other than dev, its commits
+# commit) or, into the default branch, its commits (those on dev already passed)
 # go through the commit-rules hook (commit-rules/) at the version the calling
 # repository's .pre-commit-config.yaml pins: the check its clones run as their
 # commit-msg hook. Git's and GitHub's merge messages pass. The owner's own pushes and pull
@@ -39,7 +39,7 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
           BASE_REF: ${{ github.base_ref }}
-          HEAD_REF: ${{ github.head_ref }}
+          REF: ${{ github.ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           failed=0
@@ -63,10 +63,9 @@ jobs:
             fi
             exit "$failed"
           fi
-          if [ "$EVENT" = pull_request ] && [ "$HEAD_REF" = dev ]; then
-            # dev's commits passed these rules when they entered it (its pushes and pull requests).
-            exit 0
-          fi
+          # dev's commits passed these rules when they entered it (its pushes and pull
+          # requests): on their way into the default branch they are not checked again.
+          on_dev() { [ "$REF" != refs/heads/dev ] && git merge-base --is-ancestor "$1" origin/dev 2>/dev/null; }
           if [ "$EVENT" = pull_request ]; then
             range="$BASE..$HEAD" # into the default branch a merge commit keeps the commits
           elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
@@ -75,7 +74,7 @@ jobs:
             range="$AFTER^!"
           fi
           for sha in $(git rev-list --reverse "$range"); do
-            if ! is_bot "$(git log -1 --format=%an "$sha")"; then
+            if ! is_bot "$(git log -1 --format=%an "$sha")" && ! on_dev "$sha"; then
               check "commit ${sha:0:7}" "$(git log -1 --format=%B "$sha")"
             fi
           done
