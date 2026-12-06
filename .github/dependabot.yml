@@ -1,0 +1,42 @@
+version: 2
+
+# Keeps every pinned tool current: the actions of the shared workflows, the
+# commit rules' npm packages, the gitleaks image (secrets-scan/Dockerfile) and
+# the pre-commit hooks. One grouped pull request per ecosystem and week.
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build"
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build"
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: "docker"
+    directory: "/secrets-scan"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build"
+
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build"
+    groups:
+      pre-commit:
+        patterns: ["*"]
