@@ -15,9 +15,9 @@
     "node": ">=22.12.0"
   },
   "dependencies": {
-    "@commitlint/config-conventional": "21.2.4",
-    "@commitlint/format": "21.2.3",
-    "@commitlint/lint": "21.2.4",
-    "@commitlint/load": "21.2.4"
+    "@commitlint/config-conventional": "21.3.0",
+    "@commitlint/format": "21.3.0",
+    "@commitlint/lint": "21.3.0",
+    "@commitlint/load": "21.3.0"
   }
 }
