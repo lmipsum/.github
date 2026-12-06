@@ -1,6 +1,6 @@
 {
   "name": "lmipsum-commit-rules",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "private": true,
   "description": "The lmipsum commit rules as a pre-commit hook",
   "license": "MIT",
