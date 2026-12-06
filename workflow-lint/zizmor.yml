@@ -3,3 +3,10 @@ rules:
   self-repository:
     # Its fix, the `$/` syntax for local reusable workflows, fails actionlint 1.7.12.
     disable: true
+  unpinned-uses:
+    config:
+      policies:
+        # The shared workflows are called at @main on purpose: a fix there reaches
+        # every repository at once.
+        "lmipsum/*": any
+        "*": hash-pin
