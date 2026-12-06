@@ -3,6 +3,7 @@
   "bootstrap-sha": "ab11de0105c70c67135654684373c4fa5ffb0f97",
   "pull-request-title-pattern": "chore: release ${version}",
   "pull-request-header": "The release this pull request cuts.",
+  "include-component-in-tag": false,
   "packages": {
     ".": {
       "release-type": "node",
