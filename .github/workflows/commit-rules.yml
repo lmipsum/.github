@@ -5,10 +5,10 @@ name: commit-rules
 #     commit-rules:
 #       uses: lmipsum/.github/.github/workflows/commit-rules.yml@main
 # A push's new commits, a pull request's title and description (its squash
-# commit) or, into the default branch, its commits go through the commit-rules
-# hook (commit-rules/) at the version the calling repository's
-# .pre-commit-config.yaml pins: the check its clones run as their commit-msg
-# hook. Git's and GitHub's merge messages pass. The owner's own pushes and pull
+# commit) or, into the default branch from a branch other than dev, its commits
+# go through the commit-rules hook (commit-rules/) at the version the calling
+# repository's .pre-commit-config.yaml pins: the check its clones run as their
+# commit-msg hook. Git's and GitHub's merge messages pass. The owner's own pushes and pull
 # requests are also checked for the noreply identity and AI traces (owner).
 on:
   workflow_call:
@@ -39,6 +39,7 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
           BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           failed=0
@@ -61,6 +62,10 @@ jobs:
               check "the pull request's title and description" "$(printf '%s\n\n%s' "$TITLE" "$BODY")"
             fi
             exit "$failed"
+          fi
+          if [ "$EVENT" = pull_request ] && [ "$HEAD_REF" = dev ]; then
+            # dev's commits passed these rules when they entered it (its pushes and pull requests).
+            exit 0
           fi
           if [ "$EVENT" = pull_request ]; then
             range="$BASE..$HEAD" # into the default branch a merge commit keeps the commits
