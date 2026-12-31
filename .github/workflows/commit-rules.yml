@@ -9,7 +9,8 @@ name: commit-rules
 # go through the commit-rules hook (commit-rules/) at the version the calling
 # repository's .pre-commit-config.yaml pins: the check its clones run as their
 # commit-msg hook. Git's and GitHub's merge messages pass. The owner's own pushes and pull
-# requests are also checked for the noreply identity and AI traces (owner).
+# requests are also checked for the noreply identity and AI traces, in the same job: each
+# job is billed by the started minute, and both checks take seconds.
 on:
   workflow_call:
 
@@ -79,20 +80,13 @@ jobs:
             fi
           done
           exit "$failed"
-
-  owner:
-    # Only what the repository's owner pushes or opens; a skipped run counts as passed.
-    if: >-
-      (github.event_name == 'push' && github.actor == github.repository_owner) ||
-      (github.event_name == 'pull_request' && github.event.pull_request.user.login == github.repository_owner)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0 # the commits of the push or the pull request
-          persist-credentials: false
       - name: Check the identity and the AI traces
+        # Only what the repository's owner pushes or opens; it runs even when the messages
+        # failed, so one run reports both.
+        if: >-
+          !cancelled() && (
+          (github.event_name == 'push' && github.actor == github.repository_owner) ||
+          (github.event_name == 'pull_request' && github.event.pull_request.user.login == github.repository_owner))
         env:
           # From the event, as data: never put into the script itself.
           EVENT: ${{ github.event_name }}
